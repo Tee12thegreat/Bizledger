@@ -1,0 +1,12 @@
+{
+  "name": "bizledger",
+  "version": "1.0.0",
+  "description": "Small business profit & loss tracker with accounts and a super admin console",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0",
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2"
+  }
+}

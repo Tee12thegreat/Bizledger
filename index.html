@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BizLedger — profit &amp; loss, simplified</title>
+<meta name="description" content="Track income, expenses and profit for your business.">
+<meta name="theme-color" content="#0b1110">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2335e0a1'/%3E%3Cpath d='M8 22l5-6 4 3 7-9' stroke='%230b1110' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<!-- ============ AUTH ============ -->
+<main id="auth" class="auth hidden">
+  <section class="auth-art">
+    <div class="brand"><span class="logo"></span> BizLedger</div>
+    <h1>Know exactly where your business stands.</h1>
+    <p>Log sales and expenses in seconds. See profit, loss and margin update live.</p>
+    <ul class="ticks">
+      <li>Profit &amp; loss at a glance</li>
+      <li>Spending breakdown by category</li>
+      <li>Export to CSV any time</li>
+    </ul>
+  </section>
+  <section class="auth-card card">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-mode="login" role="tab">Sign in</button>
+      <button class="tab" data-mode="register" role="tab">Create account</button>
+    </div>
+    <form id="authForm" autocomplete="on" novalidate>
+      <label class="reg-only">Your name<input name="name" autocomplete="name" maxlength="80"></label>
+      <label class="reg-only">Business name<input name="business" maxlength="80"></label>
+      <label>Email<input name="email" type="email" autocomplete="email" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" minlength="8" required>
+        <small class="reg-only muted">At least 8 characters</small></label>
+      <p class="error" id="authError" role="alert"></p>
+      <button class="btn primary wide" type="submit" id="authSubmit">Sign in</button>
+    </form>
+  </section>
+</main>
+
+<!-- ============ APP ============ -->
+<div id="app" class="hidden">
+  <header class="topbar">
+    <div class="brand"><span class="logo"></span> BizLedger</div>
+    <nav id="nav">
+      <button data-view="dashboard" class="active">Dashboard</button>
+      <button data-view="transactions">Transactions</button>
+      <button data-view="admin" id="adminTab" class="hidden">Admin</button>
+    </nav>
+    <div class="top-actions">
+      <select id="currency" aria-label="Currency"></select>
+      <button class="icon-btn" id="themeBtn" aria-label="Toggle theme" title="Toggle theme"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 010 17z" fill="currentColor"/></svg></button>
+      <div class="who"><b id="whoName"></b><span id="whoBiz" class="muted"></span></div>
+      <button class="btn ghost" id="logoutBtn">Sign out</button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- Dashboard -->
+    <section id="view-dashboard" class="view">
+      <div class="head">
+        <div><h2>Overview</h2><p class="muted" id="periodLabel"></p></div>
+        <select id="period" aria-label="Period">
+          <option value="month">This month</option>
+          <option value="lastmonth">Last month</option>
+          <option value="90d">Last 90 days</option>
+          <option value="year">This year</option>
+          <option value="all">All time</option>
+        </select>
+      </div>
+      <div class="kpis">
+        <div class="card kpi"><span class="muted">Income</span><b id="kIncome" class="num">–</b></div>
+        <div class="card kpi"><span class="muted">Expenses</span><b id="kExpense" class="num">–</b></div>
+        <div class="card kpi" id="kProfitCard"><span class="muted" id="kProfitLabel">Net profit</span><b id="kProfit" class="num">–</b></div>
+        <div class="card kpi"><span class="muted">Profit margin</span><b id="kMargin" class="num">–</b></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3>Income vs expenses</h3><div class="chart"><canvas id="chartFlow"></canvas></div><p class="empty hidden" id="flowEmpty">No data for this period yet.</p></div>
+        <div class="card"><h3>Where the money goes</h3><div class="chart"><canvas id="chartCats"></canvas></div><p class="empty hidden" id="catsEmpty">No expenses in this period.</p></div>
+      </div>
+      <div class="card">
+        <div class="row-between"><h3>Recent activity</h3><button class="btn ghost small" data-goto="transactions">View all</button></div>
+        <div id="recent"></div>
+      </div>
+    </section>
+
+    <!-- Transactions -->
+    <section id="view-transactions" class="view hidden">
+      <div class="head"><div><h2>Transactions</h2><p class="muted">Record every sale and expense.</p></div>
+        <button class="btn ghost" id="exportBtn">Export CSV</button></div>
+      <form id="txForm" class="card txform" novalidate>
+        <div class="seg" role="radiogroup" aria-label="Type">
+          <label><input type="radio" name="type" value="income" checked><span>Income</span></label>
+          <label><input type="radio" name="type" value="expense"><span>Expense</span></label>
+        </div>
+        <label>Amount<input name="amount" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00" required></label>
+        <label>Category<input name="category" list="catList" maxlength="40" placeholder="e.g. Sales" required></label>
+        <datalist id="catList"></datalist>
+        <label>Date<input name="date" type="date" required></label>
+        <label class="grow">Note (optional)<input name="description" maxlength="200" placeholder="What was this for?"></label>
+        <button class="btn primary" type="submit">Add</button>
+        <p class="error full" id="txError" role="alert"></p>
+      </form>
+      <div class="card">
+        <div class="filters">
+          <input id="search" type="search" placeholder="Search category or note…">
+          <select id="typeFilter"><option value="">All types</option><option value="income">Income</option><option value="expense">Expenses</option></select>
+          <select id="periodTx"></select>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Date</th><th>Category</th><th>Note</th><th class="r">Amount</th><th></th></tr></thead>
+          <tbody id="txBody"></tbody>
+        </table></div>
+        <p class="empty hidden" id="txEmpty">Nothing here yet. Add your first transaction above.</p>
+      </div>
+    </section>
+
+    <!-- Admin -->
+    <section id="view-admin" class="view hidden">
+      <div class="head"><div><h2>Super admin</h2><p class="muted">Every account on the platform.</p></div></div>
+      <div class="kpis" id="adminKpis"></div>
+      <div class="card">
+        <div class="table-wrap"><table>
+          <thead><tr><th>Business</th><th>Owner</th><th>Joined</th><th class="r">Txns</th><th class="r">Income</th><th class="r">Expenses</th><th class="r">Profit</th><th>Status</th><th></th></tr></thead>
+          <tbody id="adminBody"></tbody>
+        </table></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="ledgerDlg" class="card">
+  <div class="row-between"><h3 id="ledgerTitle">Ledger</h3><button class="icon-btn" id="ledgerClose" aria-label="Close">✕</button></div>
+  <div class="table-wrap"><table><thead><tr><th>Date</th><th>Category</th><th>Note</th><th class="r">Amount</th></tr></thead><tbody id="ledgerBody"></tbody></table></div>
+</dialog>
+
+<div id="toast" class="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
